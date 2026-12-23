@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POOL BURN — Ban to Protect. Pick to Burn. | Fearless Draft Decision Engine</title>
+<meta name="description" content="In Fearless Draft a ban protects a champion and a pick burns it forever. Pool Burn computes protect-value, burn-value, trap picks and exhaustion clocks so a coach decides in 7 seconds.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>">
+</head>
+<body>
+<canvas id="embers" aria-hidden="true"></canvas>
+
+<header class="topbar">
+  <div class="brand">POOL<span>BURN</span></div>
+  <nav>
+    <a href="#warroom">War Room</a><a href="#clocks">Exhaustion Clocks</a>
+    <a href="#solver">Series Solver</a><a href="#coach">Coach Tools</a><a href="#method">Method</a>
+  </nav>
+  <div class="tag">C9 × JetBrains · Category 2 · SAMPLE DATA</div>
+</header>
+
+<section class="hero">
+  <p class="kicker">FEARLESS DRAFT · BEST OF 5 · 40 CHAMPIONS BURN BEFORE GAME 5</p>
+  <h1>BAN TO <em class="protect">PROTECT.</em><br>PICK TO <em class="burn">BURN.</em></h1>
+  <p class="sub">Every coach bans the opponent's best champion. In Fearless Draft that ban
+  <strong>saves it</strong> for Game 5 — bans return, picks never do. Pool Burn prices every
+  ban and pick by what it protects, what it burns, and whose pool dies first.</p>
+  <div class="hero-grid">
+    <div class="verdict" id="verdict" aria-live="polite"></div>
+    <div class="hero-stats" id="heroStats"></div>
+  </div>
+  <div class="cta-row">
+    <button class="btn fire" id="btnAuto">▶ Auto-draft this game</button>
+    <button class="btn" id="btnSolveHero">Solve the whole series</button>
+    <button class="btn ghost" id="btnReset">Reset series</button>
+  </div>
+</section>
+
+<main>
+<section id="warroom" class="panel">
+  <div class="panel-head">
+    <h2>🔥 The Furnace <span>— click a champion to make the next draft action</span></h2>
+    <div class="turn-pill" id="turnPill"></div>
+  </div>
+  <div class="timeline" id="timeline"></div>
+  <div class="board">
+    <div class="side blue">
+      <h3>YOUR TEAM <small id="tagYou">SAMPLE</small></h3>
+      <div class="slots" id="bluePicks"></div>
+      <h4>Bans <small>(protected — they return)</small></h4>
+      <div class="slots bans" id="blueBans"></div>
+    </div>
+    <div class="vs">VS<div class="game-badge" id="gameBadge">GAME 1 / 5</div></div>
+    <div class="side red">
+      <h3>OPPONENT <small id="tagOpp">SAMPLE</small></h3>
+      <div class="slots" id="redPicks"></div>
+      <h4>Bans <small>(protected — they return)</small></h4>
+      <div class="slots bans" id="redBans"></div>
+    </div>
+  </div>
+  <div class="controls">
+    <button class="btn" id="btnUndo">↩ Undo</button>
+    <button class="btn" id="btnAuto2">▶ Auto-draft game</button>
+    <button class="btn fire" id="btnNext" disabled>Lock game → burn picks, free bans</button>
+    <span class="msg" id="msg" role="status"></span>
+  </div>
+  <div class="filters" id="filters"></div>
+  <div class="grid" id="grid"></div>
+  <p class="legend">Card = champion · dots = your comfort / opponent comfort · 🔥 burned forever ·
+  🛡 banned this game (protected) · click = next action · hover a recommendation to preview</p>
+</section>
+
+<section id="calls" class="panel">
+  <div class="panel-head"><h2>⚖️ The Calls <span>— every score ships its evidence</span></h2></div>
+  <div class="calls" id="callsGrid"></div>
+</section>
+
+<section id="clocks" class="panel">
+  <div class="panel-head"><h2>⏰ Exhaustion Clocks <span>— whose pool dies, and in which game</span></h2></div>
+  <div class="clocks" id="clocksGrid"></div>
+</section>
+
+<section id="solver" class="panel">
+  <div class="panel-head"><h2>♟️ Series Solver <span>— beam search to Game 5 against a greedy opponent</span></h2>
+  <button class="btn fire" id="btnSolve">Run solver</button></div>
+  <div id="solverOut" class="solver-out">
+    <p class="muted">The solver branches your top calls at every decision, plays the opponent greedily,
+    and keeps the lines where their comfort dies before yours. Deterministic — same state, same answer.</p>
+  </div>
+</section>
+
+<section id="coach" class="panel two-col">
+  <div>
+    <h2>📋 Coach Brief</h2>
+    <p class="muted">One click: clocks, burned list and top calls as text for staff and players.</p>
+    <textarea id="brief" rows="14" readonly></textarea>
+    <div class="controls"><button class="btn fire" id="btnBrief">Generate brief</button>
+    <button class="btn" id="btnCopy">Copy</button></div>
+  </div>
+  <div>
+    <h2>📥 Import your pools</h2>
+    <p class="muted">Real prep beats sample data. Paste CSV — one line per champion:
+    <code>YOU,MID,PlayerName,Ahri,5</code> (team, role, player, champion, comfort 0–5).
+    Stored only in your browser.</p>
+    <textarea id="csv" rows="8" placeholder="YOU,MID,CINDER,Ahri,5&#10;OPP,MID,HAVOC,Yone,5&#10;OPP,ADC,IRIS,Lucian,4"></textarea>
+    <div class="controls"><button class="btn fire" id="btnImport">Import pools</button>
+    <span class="msg" id="importMsg"></span></div>
+    <h3 class="mt">Scouting tendencies <small>(SAMPLE — replace via import)</small></h3>
+    <div id="tendencies"></div>
+  </div>
+</section>
+
+<section id="method" class="panel">
+  <h2>🧪 Method &amp; guardrails</h2>
+  <div class="method-grid">
+    <div><h3>The law</h3><p>Picks burn series-wide for both teams. Bans return next game.
+    A target ban on a signature pick therefore <em>protects</em> it for the thinnest game of the series.
+    Pool Burn is built entirely on pricing that asymmetry.</p></div>
+    <div><h3>The math</h3><p>Protect-Value, Burn-Value, Trap Picks and Exhaustion Clocks are
+    deterministic functions of comfort pools (1–5), games left and pool scarcity.
+    The solver beam-searches your decisions to Game 5. No black box: every call lists its evidence.</p></div>
+    <div><h3>Honest data</h3><p>Built-in teams are fictional and labelled SAMPLE everywhere.
+    No GRID data is used or claimed. Coaches import their own pools by CSV; nothing leaves the browser.</p></div>
+    <div><h3>Human decides</h3><p>The engine ranks and explains; the coach clicks. A recommendation
+    is never auto-applied in a live draft unless the coach presses auto-draft in prep.</p></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p>POOL BURN — built for Cloud9 × JetBrains: Sky's The Limit, Category 2 (LoL Macro Scouting &amp; Draft Management).
+  Champion names are factual references; no Riot art or assets. Not endorsed by Riot, Cloud9, JetBrains or GRID.</p>
+</footer>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
